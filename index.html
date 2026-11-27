@@ -107,6 +107,14 @@
 
                 <!-- أزرار الإجراءات السريعة -->
                 <div class="flex items-center gap-2 sm:gap-3">
+                    <div id="googleAuthArea" class="flex items-center gap-2">
+                        <button id="googleLoginBtn" type="button" onclick="googleLogin()" class="px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl shadow-sm transition-all">الدخول بحساب Google</button>
+                        <div id="googleUserBox" class="hidden items-center gap-2">
+                            <img id="googleUserPhoto" class="w-8 h-8 rounded-full" alt="صورة الحساب" />
+                            <span id="googleUserName" class="hidden md:inline text-sm font-bold text-slate-700"></span>
+                            <button type="button" onclick="googleLogout()" class="px-3 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 rounded-lg">خروج</button>
+                        </div>
+                    </div>
                     <button onclick="openOrderModal()" class="px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-sm hover:shadow transition-all">
                         اطلب مشروعاً خاصاً
                     </button>
@@ -940,5 +948,59 @@
             }, 3500);
         }
     </script>
+
+    <!-- تسجيل الدخول عبر Google باستخدام Firebase Authentication -->
+    <script type="module">
+        // الخطوة المطلوبة: استبدل القيم التالية ببيانات مشروع Firebase الخاص بك.
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "YOUR_FIREBASE_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            appId: "YOUR_FIREBASE_APP_ID"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const googleProvider = new GoogleAuthProvider();
+
+        window.googleLogin = async function () {
+            try {
+                await signInWithPopup(auth, googleProvider);
+            } catch (error) {
+                console.error("Google sign-in error:", error);
+                alert("تعذر تسجيل الدخول عبر Google. تأكد من إعداد Firebase والمحاولة مرة أخرى.");
+            }
+        };
+
+        window.googleLogout = async function () {
+            try { await signOut(auth); }
+            catch (error) { console.error("Sign-out error:", error); alert("تعذر تسجيل الخروج."); }
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            const loginBtn = document.getElementById("googleLoginBtn");
+            const userBox = document.getElementById("googleUserBox");
+            const name = document.getElementById("googleUserName");
+            const photo = document.getElementById("googleUserPhoto");
+            if (user) {
+                loginBtn.classList.add("hidden");
+                userBox.classList.remove("hidden");
+                userBox.classList.add("flex");
+                name.textContent = user.displayName || user.email || "المستخدم";
+                if (user.photoURL) { photo.src = user.photoURL; photo.classList.remove("hidden"); }
+                else { photo.classList.add("hidden"); }
+            } else {
+                loginBtn.classList.remove("hidden");
+                userBox.classList.add("hidden");
+                userBox.classList.remove("flex");
+                name.textContent = "";
+                photo.removeAttribute("src");
+            }
+        });
+    </script>
+
 </body>
 </html>
